@@ -5,14 +5,6 @@
 
 export const SUPPORTED_BITS = [2, 3, 4, 5, 6, 8, 32];
 
-/**
- * Quantize and immediately dequantize a Float32Array in-place or into a new buffer,
- * using group-wise asymmetric uniform quantization.
- * @param {Float32Array} src
- * @param {number} bits - one of SUPPORTED_BITS
- * @param {number} groupSize - elements per quantization group
- * @returns {{ dequant: Float32Array, mse: number }}
- */
 export function quantizeDequantize(src, bits, groupSize = 16) {
   if (!SUPPORTED_BITS.includes(bits)) {
     throw new Error(`Unsupported bitwidth: ${bits}. Supported: ${SUPPORTED_BITS.join(', ')}`);
@@ -61,13 +53,37 @@ export function quantizeDequantize(src, bits, groupSize = 16) {
   return { dequant: out, mse: n > 0 ? sqErr / n : 0 };
 }
 
-/**
- * Compute mean bitwidth of a per-layer bitwidth configuration.
- * @param {number[]} config
- * @returns {number}
- */
 export function meanBits(config) {
   let sum = 0;
   for (let i = 0; i < config.length; i++) sum += config[i];
   return sum / config.length;
+}
+
+/**
+ * Orthonormal Fast Walsh-Hadamard Transform (FWHT) over power-of-2 slices.
+ * Preserves inner products: dot(fwht(q), fwht(k)) === dot(q, k).
+ */
+export function fwhtBlocks(src, blockSize) {
+  if ((blockSize & (blockSize - 1)) !== 0 || blockSize <= 0) {
+    throw new Error(`fwhtBlocks requires power-of-2 blockSize, got ${blockSize}`);
+  }
+  const out = new Float32Array(src);
+  const invSqrt = 1 / Math.sqrt(blockSize);
+
+  for (let base = 0; base < out.length; base += blockSize) {
+    for (let h = 1; h < blockSize; h <<= 1) {
+      for (let i = 0; i < blockSize; i += h << 1) {
+        for (let j = i; j < i + h; j++) {
+          const x = out[base + j];
+          const y = out[base + j + h];
+          out[base + j] = x + y;
+          out[base + j + h] = x - y;
+        }
+      }
+    }
+    for (let i = 0; i < blockSize; i++) {
+      out[base + i] *= invSqrt;
+    }
+  }
+  return out;
 }
