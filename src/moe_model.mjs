@@ -3,7 +3,7 @@
  * Models:
  *  - L transformer layers, each with:
  *      - Multi-head attention attending to a cached prefix of length seqLen
- *      - Per-layer KV cache quantization (2, 3, 4, 6, 8, or 32 bits)
+ *      - Per-layer KV cache quantization (2, 3, 4, 5, 6, 8, or 32 bits)
  *      - Top-K Sparse MoE FFN with router gate logits & distinct expert projections
  *  - Shared-prefix execution: resume forward pass from `startLayer` using cached
  *    intermediate hidden states from a previous configuration.
@@ -77,18 +77,6 @@ function silu(x) {
 }
 
 export class SparseMoEModel {
-  /**
-   * @param {object} cfg
-   * @param {number} cfg.numLayers
-   * @param {number} cfg.dModel
-   * @param {number} cfg.numHeads
-   * @param {number} cfg.numExperts
-   * @param {number} cfg.topK
-   * @param {number} cfg.vocabSize
-   * @param {number} cfg.seqLen
-   * @param {number} cfg.groupSize
-   * @param {number} cfg.seed
-   */
   constructor(cfg = {}) {
     this.numLayers = cfg.numLayers ?? 8;
     this.dModel = cfg.dModel ?? 32;
@@ -111,10 +99,8 @@ export class SparseMoEModel {
 
     this.layers = [];
     for (let l = 0; l < this.numLayers; l++) {
-      // Heterogeneous layer outlier/scale structure (mimicking real LLMs where
-      // early/middle layers can have higher KV variance or tighter router margins).
       const kvScale = l === 0 || l === this.numLayers - 1 ? 1.45 : 0.9 + 0.25 * ((l % 3) / 2);
-      const routerTemp = l % 2 === 1 ? 2.4 : 1.5; // sharper routing in odd layers
+      const routerTemp = l % 2 === 1 ? 2.4 : 1.5;
 
       const wQ = rng.randnArray(this.dModel * this.dModel, scale);
       const wO = rng.randnArray(this.dModel * this.dModel, scale);
@@ -128,11 +114,9 @@ export class SparseMoEModel {
         });
       }
 
-      // Pre-populated prefix KV cache [seqLen * dModel]
       const kCache = rng.randnArray(this.seqLen * this.dModel, kvScale);
       const vCache = rng.randnArray(this.seqLen * this.dModel, kvScale);
 
-      // Inject realistic attention sink / heavy-hitter outlier in token 0
       for (let d = 0; d < this.dModel; d++) {
         kCache[d] *= 2.8;
         vCache[d] *= 1.8;
@@ -146,7 +130,7 @@ export class SparseMoEModel {
         experts,
         kCache,
         vCache,
-        quantCache: new Map(), // bitwidth -> { kDeq, vDeq, mse }
+        quantCache: new Map(),
       });
     }
 
@@ -158,9 +142,6 @@ export class SparseMoEModel {
     this.layerEvalCount = 0;
   }
 
-  /**
-   * Retrieve (or compute and cache) quantized K/V tensors for a layer at `bits`.
-   */
   getQuantizedKV(layerIdx, bits) {
     const layer = this.layers[layerIdx];
     if (layer.quantCache.has(bits)) {
@@ -177,9 +158,6 @@ export class SparseMoEModel {
     return entry;
   }
 
-  /**
-   * Generate a deterministic batch of decode query hidden states.
-   */
   sampleBatch(batchSize = 4, batchSeed = 1001) {
     const rng = createRng(this.seed * 31 + batchSeed);
     const batch = [];
@@ -189,11 +167,6 @@ export class SparseMoEModel {
     return batch;
   }
 
-  /**
-   * Run a single decode step through the Sparse MoE Transformer.
-   * If `prefix` is provided ({ hiddenBeforeLayer, routerChoices, attnEntropies, localMses })
-   * and `startLayer > 0`, reuses layers `0..startLayer-1` with zero recomputation.
-   */
   forwardSingle(inputHidden, bitConfig, startLayer = 0, prefix = null) {
     if (bitConfig.length !== this.numLayers) {
       throw new Error(`bitConfig length (${bitConfig.length}) !== numLayers (${this.numLayers})`);
@@ -229,7 +202,6 @@ export class SparseMoEModel {
       const { kDeq, vDeq, mse } = this.getQuantizedKV(l, bits);
       localMses[l] = mse;
 
-      // 1. Multi-head attention over quantized KV prefix
       const hNorm = rmsNorm(h);
       const q = matVec(layer.wQ, hNorm, this.dModel, this.dModel);
       const attnOut = new Float32Array(this.dModel);
@@ -265,7 +237,6 @@ export class SparseMoEModel {
       const hMid = new Float32Array(this.dModel);
       for (let i = 0; i < this.dModel; i++) hMid[i] = h[i] + proj[i];
 
-      // 2. Sparse Top-K MoE FFN
       const hMidNorm = rmsNorm(hMid);
       const routerLogits = matVec(layer.wRouter, hMidNorm, this.numExperts, this.dModel);
       const chosen = topKIndices(routerLogits, this.topK);
@@ -310,9 +281,6 @@ export class SparseMoEModel {
     };
   }
 
-  /**
-   * Evaluate a bitwidth configuration over a batch against FP32 reference outputs.
-   */
   evaluateBatch(batch, bitConfig, refOutputs, startLayer = 0, prefixBatch = null) {
     let klSum = 0;
     let top1Match = 0;
