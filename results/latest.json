@@ -1,0 +1,914 @@
+{
+  "meta": {
+    "benchmark": "kvsteer-bench",
+    "version": "0.1.0",
+    "referencePaper": "arXiv:2612.40477v1",
+    "nodeVersion": "v22.24.0",
+    "config": {
+      "numLayers": 8,
+      "numExperts": 8,
+      "topK": 2,
+      "seqLen": 48,
+      "dModel": 32,
+      "numHeads": 4,
+      "batchSize": 6,
+      "seeds": [
+        42,
+        137,
+        232
+      ],
+      "budgets": [
+        3,
+        4,
+        5
+      ]
+    }
+  },
+  "nonMonotonicity": {
+    "totalSignFlips": 10,
+    "totalLayersTested": 24,
+    "signFlipRate": 0.4166666666666667
+  },
+  "summary": {
+    "3": {
+      "uniform": {
+        "meanKl": 0.24275897118283699,
+        "top1Acc": 0.5,
+        "routerFlipRate": 0.20138888888888892
+      },
+      "local_mse": {
+        "meanKl": 0.24275897118283699,
+        "top1Acc": 0.5,
+        "routerFlipRate": 0.20138888888888892
+      },
+      "attn_entropy": {
+        "meanKl": 0.13990531553250238,
+        "top1Acc": 0.49999999999999994,
+        "routerFlipRate": 0.13888888888888887
+      },
+      "kvsteer": {
+        "meanKl": 0.08595847965890552,
+        "top1Acc": 0.3333333333333333,
+        "routerFlipRate": 0.11458333333333333,
+        "layerEvalSpeedup": 1.7081163908190533,
+        "wallSpeedup": 1.6071612653773373
+      },
+      "klReductionVsLocalPct": 64.59101830919987
+    },
+    "4": {
+      "uniform": {
+        "meanKl": 0.1200725109708665,
+        "top1Acc": 0.5000000000000001,
+        "routerFlipRate": 0.11458333333333333
+      },
+      "local_mse": {
+        "meanKl": 0.1200725109708665,
+        "top1Acc": 0.5000000000000001,
+        "routerFlipRate": 0.11458333333333333
+      },
+      "attn_entropy": {
+        "meanKl": 0.12079462535242842,
+        "top1Acc": 0.7222222222222222,
+        "routerFlipRate": 0.08333333333333333
+      },
+      "kvsteer": {
+        "meanKl": 0.013940895602962931,
+        "top1Acc": 0.888888888888889,
+        "routerFlipRate": 0.024305555555555556,
+        "layerEvalSpeedup": 1.9153909689543598,
+        "wallSpeedup": 2.01944655254999
+      },
+      "klReductionVsLocalPct": 88.38960267404966
+    },
+    "5": {
+      "uniform": {
+        "meanKl": 0.026417529963571076,
+        "top1Acc": 0.7777777777777777,
+        "routerFlipRate": 0.045138888888888895
+      },
+      "local_mse": {
+        "meanKl": 0.026417529963571076,
+        "top1Acc": 0.7777777777777777,
+        "routerFlipRate": 0.045138888888888895
+      },
+      "attn_entropy": {
+        "meanKl": 0.07001526769883999,
+        "top1Acc": 0.7777777777777778,
+        "routerFlipRate": 0.052083333333333336
+      },
+      "kvsteer": {
+        "meanKl": 0.0062833045722398085,
+        "top1Acc": 0.888888888888889,
+        "routerFlipRate": 0.010416666666666666,
+        "layerEvalSpeedup": 1.8229047130317977,
+        "wallSpeedup": 1.74413886566256
+      },
+      "klReductionVsLocalPct": 76.21539719684512
+    }
+  },
+  "perSeedResults": [
+    {
+      "seed": 42,
+      "nonMono": {
+        "layersTested": 8,
+        "signFlips": 3,
+        "examples": [
+          {
+            "layer": 1,
+            "deltaA": 0.03580551097580294,
+            "deltaB": -0.032963721717460606
+          },
+          {
+            "layer": 3,
+            "deltaA": 0.01364682570135535,
+            "deltaB": -0.005438765008034113
+          },
+          {
+            "layer": 4,
+            "deltaA": -0.016999819075230876,
+            "deltaB": 0.0018220038070476952
+          }
+        ]
+      },
+      "budgets": {
+        "3": {
+          "uniform": {
+            "config": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "avgBits": 3,
+            "meanKl": 0.18667356257707113,
+            "top1Acc": 0.3333333333333333,
+            "routerFlipRate": 0.1875,
+            "meanLocalMse": 0.028356474358588457
+          },
+          "local_mse": {
+            "config": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "avgBits": 3,
+            "meanKl": 0.18667356257707113,
+            "top1Acc": 0.3333333333333333,
+            "routerFlipRate": 0.1875,
+            "meanLocalMse": 0.028356474358588457
+          },
+          "attn_entropy": {
+            "config": [
+              4,
+              3,
+              3,
+              3,
+              3,
+              3,
+              2,
+              3
+            ],
+            "avgBits": 3,
+            "meanKl": 0.05482145359248283,
+            "top1Acc": 0.6666666666666666,
+            "routerFlipRate": 0.07291666666666667,
+            "meanLocalMse": 0.03344800369814038
+          },
+          "kvsteer": {
+            "config": [
+              5,
+              3,
+              3,
+              3,
+              2,
+              3,
+              2,
+              3
+            ],
+            "avgBits": 3,
+            "meanKl": 0.04282706310554807,
+            "top1Acc": 0.3333333333333333,
+            "routerFlipRate": 0.09375,
+            "meanLocalMse": 0.04539414055761881,
+            "searchStats": {
+              "layerEvals": 4920,
+              "swapsEvaluated": 133,
+              "swapsPruned": 56,
+              "swapsAccepted": 3
+            },
+            "wallMs": 181.425208,
+            "naiveWallMs": 284.840333,
+            "layerEvalSpeedup": 1.853658536585366,
+            "wallSpeedup": 1.5700151932580393
+          }
+        },
+        "4": {
+          "uniform": {
+            "config": [
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4
+            ],
+            "avgBits": 4,
+            "meanKl": 0.11816183461763718,
+            "top1Acc": 0.5,
+            "routerFlipRate": 0.07291666666666667,
+            "meanLocalMse": 0.006162156991194934
+          },
+          "local_mse": {
+            "config": [
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4
+            ],
+            "avgBits": 4,
+            "meanKl": 0.11816183461763718,
+            "top1Acc": 0.5,
+            "routerFlipRate": 0.07291666666666667,
+            "meanLocalMse": 0.006162156991194934
+          },
+          "attn_entropy": {
+            "config": [
+              5,
+              4,
+              4,
+              4,
+              4,
+              4,
+              3,
+              4
+            ],
+            "avgBits": 4,
+            "meanKl": 0.02091759224423291,
+            "top1Acc": 0.8333333333333334,
+            "routerFlipRate": 0.041666666666666664,
+            "meanLocalMse": 0.006923600711161271
+          },
+          "kvsteer": {
+            "config": [
+              6,
+              5,
+              4,
+              4,
+              3,
+              3,
+              3,
+              4
+            ],
+            "avgBits": 4,
+            "meanKl": 0.013553032450982197,
+            "top1Acc": 0.8333333333333334,
+            "routerFlipRate": 0.020833333333333332,
+            "meanLocalMse": 0.011298187731881626,
+            "searchStats": {
+              "layerEvals": 6138,
+              "swapsEvaluated": 170,
+              "swapsPruned": 40,
+              "swapsAccepted": 3
+            },
+            "wallMs": 203.52758400000005,
+            "naiveWallMs": 353.65987500000006,
+            "layerEvalSpeedup": 1.6500488758553276,
+            "wallSpeedup": 1.7376508286955343
+          }
+        },
+        "5": {
+          "uniform": {
+            "config": [
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "avgBits": 5,
+            "meanKl": 0.02049998609491806,
+            "top1Acc": 0.6666666666666666,
+            "routerFlipRate": 0.052083333333333336,
+            "meanLocalMse": 0.0014509262109640986
+          },
+          "local_mse": {
+            "config": [
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "avgBits": 5,
+            "meanKl": 0.02049998609491806,
+            "top1Acc": 0.6666666666666666,
+            "routerFlipRate": 0.052083333333333336,
+            "meanLocalMse": 0.0014509262109640986
+          },
+          "attn_entropy": {
+            "config": [
+              6,
+              5,
+              5,
+              5,
+              5,
+              5,
+              4,
+              5
+            ],
+            "avgBits": 5,
+            "meanKl": 0.021023832620266043,
+            "top1Acc": 0.6666666666666666,
+            "routerFlipRate": 0.052083333333333336,
+            "meanLocalMse": 0.001571546534250956
+          },
+          "kvsteer": {
+            "config": [
+              6,
+              6,
+              4,
+              6,
+              4,
+              6,
+              3,
+              5
+            ],
+            "avgBits": 5,
+            "meanKl": 0.010546410143570445,
+            "top1Acc": 0.8333333333333334,
+            "routerFlipRate": 0.020833333333333332,
+            "meanLocalMse": 0.00400847222408629,
+            "searchStats": {
+              "layerEvals": 6810,
+              "swapsEvaluated": 198,
+              "swapsPruned": 61,
+              "swapsAccepted": 6
+            },
+            "wallMs": 310.51920799999994,
+            "naiveWallMs": 414.16995900000006,
+            "layerEvalSpeedup": 1.7832599118942731,
+            "wallSpeedup": 1.3337981945387423
+          }
+        }
+      }
+    },
+    {
+      "seed": 137,
+      "nonMono": {
+        "layersTested": 8,
+        "signFlips": 4,
+        "examples": [
+          {
+            "layer": 1,
+            "deltaA": -0.20385591024019353,
+            "deltaB": 0.023824348640291815
+          },
+          {
+            "layer": 3,
+            "deltaA": 0.007110988961341047,
+            "deltaB": -0.0427198320753045
+          },
+          {
+            "layer": 4,
+            "deltaA": -0.042887968302045075,
+            "deltaB": 0.02823531869937057
+          },
+          {
+            "layer": 7,
+            "deltaA": -0.013929247317518934,
+            "deltaB": 0.013760158073230389
+          }
+        ]
+      },
+      "budgets": {
+        "3": {
+          "uniform": {
+            "config": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "avgBits": 3,
+            "meanKl": 0.24347919275107063,
+            "top1Acc": 0.6666666666666666,
+            "routerFlipRate": 0.17708333333333334,
+            "meanLocalMse": 0.028539570048451424
+          },
+          "local_mse": {
+            "config": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "avgBits": 3,
+            "meanKl": 0.24347919275107063,
+            "top1Acc": 0.6666666666666666,
+            "routerFlipRate": 0.17708333333333334,
+            "meanLocalMse": 0.028539570048451424
+          },
+          "attn_entropy": {
+            "config": [
+              4,
+              3,
+              3,
+              2,
+              3,
+              3,
+              3,
+              3
+            ],
+            "avgBits": 3,
+            "meanKl": 0.1655716663896211,
+            "top1Acc": 0.5,
+            "routerFlipRate": 0.16666666666666666,
+            "meanLocalMse": 0.03322394168935716
+          },
+          "kvsteer": {
+            "config": [
+              4,
+              4,
+              3,
+              3,
+              2,
+              2,
+              3,
+              3
+            ],
+            "avgBits": 3,
+            "meanKl": 0.06086522921258186,
+            "top1Acc": 0.16666666666666666,
+            "routerFlipRate": 0.09375,
+            "meanLocalMse": 0.04958075599279255,
+            "searchStats": {
+              "layerEvals": 4014,
+              "swapsEvaluated": 108,
+              "swapsPruned": 39,
+              "swapsAccepted": 2
+            },
+            "wallMs": 140.1517919999999,
+            "naiveWallMs": 238.27033399999982,
+            "layerEvalSpeedup": 1.7698056801195814,
+            "wallSpeedup": 1.7000876735133006
+          }
+        },
+        "4": {
+          "uniform": {
+            "config": [
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4
+            ],
+            "avgBits": 4,
+            "meanKl": 0.04394357621202264,
+            "top1Acc": 0.8333333333333334,
+            "routerFlipRate": 0.0625,
+            "meanLocalMse": 0.006216665147803724
+          },
+          "local_mse": {
+            "config": [
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4
+            ],
+            "avgBits": 4,
+            "meanKl": 0.04394357621202264,
+            "top1Acc": 0.8333333333333334,
+            "routerFlipRate": 0.0625,
+            "meanLocalMse": 0.006216665147803724
+          },
+          "attn_entropy": {
+            "config": [
+              5,
+              4,
+              4,
+              3,
+              4,
+              4,
+              4,
+              4
+            ],
+            "avgBits": 4,
+            "meanKl": 0.14120183292122282,
+            "top1Acc": 0.6666666666666666,
+            "routerFlipRate": 0.10416666666666667,
+            "meanLocalMse": 0.00692432711366564
+          },
+          "kvsteer": {
+            "config": [
+              4,
+              4,
+              4,
+              4,
+              5,
+              5,
+              3,
+              3
+            ],
+            "avgBits": 4,
+            "meanKl": 0.016623906037449322,
+            "top1Acc": 0.8333333333333334,
+            "routerFlipRate": 0.041666666666666664,
+            "meanLocalMse": 0.011190851015271619,
+            "searchStats": {
+              "layerEvals": 3870,
+              "swapsEvaluated": 113,
+              "swapsPruned": 55,
+              "swapsAccepted": 2
+            },
+            "wallMs": 124.361625,
+            "naiveWallMs": 282.46754199999987,
+            "layerEvalSpeedup": 2.096124031007752,
+            "wallSpeedup": 2.271340069736141
+          }
+        },
+        "5": {
+          "uniform": {
+            "config": [
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "avgBits": 5,
+            "meanKl": 0.04319724680062823,
+            "top1Acc": 0.6666666666666666,
+            "routerFlipRate": 0.052083333333333336,
+            "meanLocalMse": 0.0014612615195801482
+          },
+          "local_mse": {
+            "config": [
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "avgBits": 5,
+            "meanKl": 0.04319724680062823,
+            "top1Acc": 0.6666666666666666,
+            "routerFlipRate": 0.052083333333333336,
+            "meanLocalMse": 0.0014612615195801482
+          },
+          "attn_entropy": {
+            "config": [
+              6,
+              5,
+              5,
+              4,
+              5,
+              5,
+              5,
+              5
+            ],
+            "avgBits": 5,
+            "meanKl": 0.026193293931628767,
+            "top1Acc": 0.8333333333333334,
+            "routerFlipRate": 0.0625,
+            "meanLocalMse": 0.0015561380132567137
+          },
+          "kvsteer": {
+            "config": [
+              6,
+              5,
+              6,
+              4,
+              6,
+              5,
+              3,
+              5
+            ],
+            "avgBits": 5,
+            "meanKl": 0.004961342518761475,
+            "top1Acc": 0.8333333333333334,
+            "routerFlipRate": 0,
+            "meanLocalMse": 0.0034081691919709556,
+            "searchStats": {
+              "layerEvals": 4728,
+              "swapsEvaluated": 139,
+              "swapsPruned": 43,
+              "swapsAccepted": 3
+            },
+            "wallMs": 147.80570800000032,
+            "naiveWallMs": 297.4742919999999,
+            "layerEvalSpeedup": 1.8578680203045685,
+            "wallSpeedup": 2.012603545730448
+          }
+        }
+      }
+    },
+    {
+      "seed": 232,
+      "nonMono": {
+        "layersTested": 8,
+        "signFlips": 3,
+        "examples": [
+          {
+            "layer": 2,
+            "deltaA": 0.030644654791950665,
+            "deltaB": -0.0038499364617803344
+          },
+          {
+            "layer": 3,
+            "deltaA": -0.016463473853848193,
+            "deltaB": 0.010677939823195981
+          },
+          {
+            "layer": 5,
+            "deltaA": 0.013245958479697922,
+            "deltaB": -0.02764327015701673
+          }
+        ]
+      },
+      "budgets": {
+        "3": {
+          "uniform": {
+            "config": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "avgBits": 3,
+            "meanKl": 0.29812415822036925,
+            "top1Acc": 0.5,
+            "routerFlipRate": 0.23958333333333334,
+            "meanLocalMse": 0.027731469133868814
+          },
+          "local_mse": {
+            "config": [
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "avgBits": 3,
+            "meanKl": 0.29812415822036925,
+            "top1Acc": 0.5,
+            "routerFlipRate": 0.23958333333333334,
+            "meanLocalMse": 0.027731469133868814
+          },
+          "attn_entropy": {
+            "config": [
+              4,
+              3,
+              3,
+              3,
+              3,
+              3,
+              2,
+              3
+            ],
+            "avgBits": 3,
+            "meanKl": 0.1993228266154032,
+            "top1Acc": 0.3333333333333333,
+            "routerFlipRate": 0.17708333333333334,
+            "meanLocalMse": 0.03275346662849188
+          },
+          "kvsteer": {
+            "config": [
+              4,
+              2,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "avgBits": 3,
+            "meanKl": 0.15418314665858662,
+            "top1Acc": 0.5,
+            "routerFlipRate": 0.15625,
+            "meanLocalMse": 0.03562318533658981,
+            "searchStats": {
+              "layerEvals": 3390,
+              "swapsEvaluated": 92,
+              "swapsPruned": 13,
+              "swapsAccepted": 1
+            },
+            "wallMs": 119.60054200000013,
+            "naiveWallMs": 185.54600000000028,
+            "layerEvalSpeedup": 1.5008849557522124,
+            "wallSpeedup": 1.551380929360672
+          }
+        },
+        "4": {
+          "uniform": {
+            "config": [
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4
+            ],
+            "avgBits": 4,
+            "meanKl": 0.1981121220829397,
+            "top1Acc": 0.16666666666666666,
+            "routerFlipRate": 0.20833333333333334,
+            "meanLocalMse": 0.005996436608256772
+          },
+          "local_mse": {
+            "config": [
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4
+            ],
+            "avgBits": 4,
+            "meanKl": 0.1981121220829397,
+            "top1Acc": 0.16666666666666666,
+            "routerFlipRate": 0.20833333333333334,
+            "meanLocalMse": 0.005996436608256772
+          },
+          "attn_entropy": {
+            "config": [
+              5,
+              4,
+              4,
+              3,
+              4,
+              4,
+              3,
+              5
+            ],
+            "avgBits": 4,
+            "meanKl": 0.2002644508918295,
+            "top1Acc": 0.6666666666666666,
+            "routerFlipRate": 0.10416666666666667,
+            "meanLocalMse": 0.007513907708926126
+          },
+          "kvsteer": {
+            "config": [
+              5,
+              5,
+              5,
+              3,
+              5,
+              3,
+              3,
+              3
+            ],
+            "avgBits": 4,
+            "meanKl": 0.011645748320457278,
+            "top1Acc": 1,
+            "routerFlipRate": 0.010416666666666666,
+            "meanLocalMse": 0.013675452748429962,
+            "searchStats": {
+              "layerEvals": 8088,
+              "swapsEvaluated": 234,
+              "swapsPruned": 95,
+              "swapsAccepted": 6
+            },
+            "wallMs": 294.2348750000001,
+            "naiveWallMs": 602.9898760000001,
+            "layerEvalSpeedup": 2,
+            "wallSpeedup": 2.049348759218294
+          }
+        },
+        "5": {
+          "uniform": {
+            "config": [
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "avgBits": 5,
+            "meanKl": 0.015555356995166933,
+            "top1Acc": 1,
+            "routerFlipRate": 0.03125,
+            "meanLocalMse": 0.001411879544320982
+          },
+          "local_mse": {
+            "config": [
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "avgBits": 5,
+            "meanKl": 0.015555356995166933,
+            "top1Acc": 1,
+            "routerFlipRate": 0.03125,
+            "meanLocalMse": 0.001411879544320982
+          },
+          "attn_entropy": {
+            "config": [
+              6,
+              5,
+              5,
+              4,
+              5,
+              5,
+              4,
+              6
+            ],
+            "avgBits": 5,
+            "meanKl": 0.16282867654462518,
+            "top1Acc": 0.8333333333333334,
+            "routerFlipRate": 0.041666666666666664,
+            "meanLocalMse": 0.0017021067469613627
+          },
+          "kvsteer": {
+            "config": [
+              5,
+              5,
+              5,
+              4,
+              5,
+              6,
+              5,
+              5
+            ],
+            "avgBits": 5,
+            "meanKl": 0.003342161054387506,
+            "top1Acc": 1,
+            "routerFlipRate": 0.010416666666666666,
+            "meanLocalMse": 0.0016207688822760247,
+            "searchStats": {
+              "layerEvals": 2784,
+              "swapsEvaluated": 78,
+              "swapsPruned": 27,
+              "swapsAccepted": 1
+            },
+            "wallMs": 95.13958299999922,
+            "naiveWallMs": 179.43466700000045,
+            "layerEvalSpeedup": 1.8275862068965518,
+            "wallSpeedup": 1.8860148567184902
+          }
+        }
+      }
+    }
+  ]
+}
