@@ -104,3 +104,21 @@ test('fwhtBlocks is orthonormal and preserves inner products', () => {
   }
   assert.ok(Math.abs(dotOrig - dotRot) < 1e-4, `dot mismatch: ${dotOrig} vs ${dotRot}`);
 });
+
+test('useHadamard=true is mathematically identical to useHadamard=false in FP32', () => {
+  const mPlain = new SparseMoEModel({ numLayers: 4, seqLen: 16, seed: 42, useHadamard: false });
+  const mRot = new SparseMoEModel({ numLayers: 4, seqLen: 16, seed: 42, useHadamard: true });
+  const batch = mPlain.sampleBatch(2, 1001);
+  const fp32 = [32, 32, 32, 32];
+
+  const outPlain = mPlain.forwardSingle(batch[0], fp32);
+  const outRot = mRot.forwardSingle(batch[0], fp32);
+
+  for (let i = 0; i < outPlain.logits.length; i++) {
+    assert.ok(
+      Math.abs(outPlain.logits[i] - outRot.logits[i]) < 1e-4,
+      `FP32 Hadamard logit mismatch at ${i}: ${outPlain.logits[i]} vs ${outRot.logits[i]}`
+    );
+  }
+  assert.deepEqual(outPlain.routerChoices, outRot.routerChoices);
+});
