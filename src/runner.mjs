@@ -1,5 +1,6 @@
 /**
  * Multi-seed, multi-budget benchmark runner + non-monotonicity probe.
+ * Uses strict disjoint calibration vs holdout query batches to measure generalization.
  */
 
 import { performance } from 'node:perf_hooks';
@@ -45,11 +46,7 @@ export function probeNonMonotonicity(model, batch, refOutputs) {
     }
   }
 
-  return {
-    layersTested: L,
-    signFlips,
-    examples,
-  };
+  return { layersTested: L, signFlips, examples };
 }
 
 export function runBenchmark(options = {}) {
@@ -60,6 +57,7 @@ export function runBenchmark(options = {}) {
   const dModel = options.dModel ?? 32;
   const numHeads = options.numHeads ?? 4;
   const batchSize = options.batchSize ?? 6;
+  const holdoutSize = options.holdoutSize ?? 12;
   const seeds = options.seeds ?? [42, 137, 2026];
   const budgets = options.budgets ?? [3, 4, 5];
 
@@ -75,33 +73,38 @@ export function runBenchmark(options = {}) {
       seqLen,
       seed,
     });
-    const batch = model.sampleBatch(batchSize, 1001);
+    const calibBatch = model.sampleBatch(batchSize, 1001);
+    const holdoutBatch = model.sampleBatch(holdoutSize, 2002);
     const fp32Config = new Array(numLayers).fill(32);
-    const refRun = model.evaluateBatch(batch, fp32Config, null);
-    const refOutputs = refRun.outputs;
+    const calibRef = model.evaluateBatch(calibBatch, fp32Config, null).outputs;
+    const holdoutRef = model.evaluateBatch(holdoutBatch, fp32Config, null).outputs;
 
-    const nonMono = probeNonMonotonicity(model, batch, refOutputs);
+    const nonMono = probeNonMonotonicity(model, holdoutBatch, holdoutRef);
     const budgetResults = {};
 
     for (const budget of budgets) {
       const uCfg = uniformAllocator(numLayers, budget);
-      const uEval = model.evaluateBatch(batch, uCfg, refOutputs);
+      const uCalib = model.evaluateBatch(calibBatch, uCfg, calibRef);
+      const uHold = model.evaluateBatch(holdoutBatch, uCfg, holdoutRef);
 
-      const lCfg = localMseAllocator(model, batch, budget);
-      const lEval = model.evaluateBatch(batch, lCfg, refOutputs);
+      const lCfg = localMseAllocator(model, calibBatch, budget);
+      const lCalib = model.evaluateBatch(calibBatch, lCfg, calibRef);
+      const lHold = model.evaluateBatch(holdoutBatch, lCfg, holdoutRef);
 
-      const eCfg = attentionEntropyAllocator(model, batch, budget, refOutputs);
-      const eEval = model.evaluateBatch(batch, eCfg, refOutputs);
+      const eCfg = attentionEntropyAllocator(model, calibBatch, budget, calibRef);
+      const eCalib = model.evaluateBatch(calibBatch, eCfg, calibRef);
+      const eHold = model.evaluateBatch(holdoutBatch, eCfg, holdoutRef);
 
       const t0 = performance.now();
-      const kRes = kvsteerAllocator(model, batch, budget, refOutputs, {
+      const kRes = kvsteerAllocator(model, calibBatch, budget, calibRef, {
         usePrefixReuse: true,
         useElimination: true,
       });
       const kvsteerMs = performance.now() - t0;
+      const kHold = model.evaluateBatch(holdoutBatch, kRes.config, holdoutRef);
 
       const t1 = performance.now();
-      const kNaive = kvsteerAllocator(model, batch, budget, refOutputs, {
+      const kNaive = kvsteerAllocator(model, calibBatch, budget, calibRef, {
         usePrefixReuse: false,
         useElimination: false,
       });
@@ -111,34 +114,38 @@ export function runBenchmark(options = {}) {
         uniform: {
           config: uCfg,
           avgBits: meanBits(uCfg),
-          meanKl: uEval.meanKl,
-          top1Acc: uEval.top1Acc,
-          routerFlipRate: uEval.routerFlipRate,
-          meanLocalMse: uEval.meanLocalMse,
+          calibKl: uCalib.meanKl,
+          meanKl: uHold.meanKl,
+          top1Acc: uHold.top1Acc,
+          routerFlipRate: uHold.routerFlipRate,
+          meanLocalMse: uHold.meanLocalMse,
         },
         local_mse: {
           config: lCfg,
           avgBits: meanBits(lCfg),
-          meanKl: lEval.meanKl,
-          top1Acc: lEval.top1Acc,
-          routerFlipRate: lEval.routerFlipRate,
-          meanLocalMse: lEval.meanLocalMse,
+          calibKl: lCalib.meanKl,
+          meanKl: lHold.meanKl,
+          top1Acc: lHold.top1Acc,
+          routerFlipRate: lHold.routerFlipRate,
+          meanLocalMse: lHold.meanLocalMse,
         },
         attn_entropy: {
           config: eCfg,
           avgBits: meanBits(eCfg),
-          meanKl: eEval.meanKl,
-          top1Acc: eEval.top1Acc,
-          routerFlipRate: eEval.routerFlipRate,
-          meanLocalMse: eEval.meanLocalMse,
+          calibKl: eCalib.meanKl,
+          meanKl: eHold.meanKl,
+          top1Acc: eHold.top1Acc,
+          routerFlipRate: eHold.routerFlipRate,
+          meanLocalMse: eHold.meanLocalMse,
         },
         kvsteer: {
           config: kRes.config,
           avgBits: meanBits(kRes.config),
-          meanKl: kRes.evalResult.meanKl,
-          top1Acc: kRes.evalResult.top1Acc,
-          routerFlipRate: kRes.evalResult.routerFlipRate,
-          meanLocalMse: kRes.evalResult.meanLocalMse,
+          calibKl: kRes.evalResult.meanKl,
+          meanKl: kHold.meanKl,
+          top1Acc: kHold.top1Acc,
+          routerFlipRate: kHold.routerFlipRate,
+          meanLocalMse: kHold.meanLocalMse,
           searchStats: kRes.searchStats,
           wallMs: kvsteerMs,
           naiveWallMs: naiveMs,
@@ -160,11 +167,13 @@ export function runBenchmark(options = {}) {
     summary[budget] = {};
     for (const m of methods) {
       const kls = perSeedResults.map((r) => r.budgets[budget][m].meanKl);
+      const calibKls = perSeedResults.map((r) => r.budgets[budget][m].calibKl);
       const accs = perSeedResults.map((r) => r.budgets[budget][m].top1Acc);
       const flips = perSeedResults.map((r) => r.budgets[budget][m].routerFlipRate);
       const avg = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
 
       const entry = {
+        calibKl: avg(calibKls),
         meanKl: avg(kls),
         top1Acc: avg(accs),
         routerFlipRate: avg(flips),
@@ -191,10 +200,10 @@ export function runBenchmark(options = {}) {
   return {
     meta: {
       benchmark: 'kvsteer-bench',
-      version: '0.1.0',
+      version: '0.2.0',
       referencePaper: 'arXiv:2612.40477v1',
       nodeVersion: process.version,
-      config: { numLayers, numExperts, topK, seqLen, dModel, numHeads, batchSize, seeds, budgets },
+      config: { numLayers, numExperts, topK, seqLen, dModel, numHeads, batchSize, holdoutSize, seeds, budgets },
     },
     nonMonotonicity: {
       totalSignFlips,
