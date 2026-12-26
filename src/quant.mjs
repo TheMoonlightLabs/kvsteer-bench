@@ -64,8 +64,11 @@ export function meanBits(config) {
  * Preserves inner products: dot(fwht(q), fwht(k)) === dot(q, k).
  */
 export function fwhtBlocks(src, blockSize) {
-  if ((blockSize & (blockSize - 1)) !== 0 || blockSize <= 0) {
-    throw new Error(`fwhtBlocks requires power-of-2 blockSize, got ${blockSize}`);
+  if (!Number.isInteger(blockSize) || blockSize <= 0 || (blockSize & (blockSize - 1)) !== 0) {
+    throw new Error(`fwhtBlocks requires positive power-of-2 integer blockSize, got ${blockSize}`);
+  }
+  if (src.length % blockSize !== 0) {
+    throw new Error(`fwhtBlocks requires src.length (${src.length}) to be a multiple of blockSize (${blockSize})`);
   }
   const out = new Float32Array(src);
   const invSqrt = 1 / Math.sqrt(blockSize);
