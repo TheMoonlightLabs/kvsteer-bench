@@ -32,7 +32,6 @@ test('shared-prefix execution is bit-exact with full forward pass', () => {
   const baseCfg = [4, 4, 4, 4, 4, 4];
   const baseOut = model.forwardSingle(batch[0], baseCfg, 0, null);
 
-  // Modify only layers 3 and 5
   const modCfg = [4, 4, 4, 6, 4, 2];
   const fullOut = model.forwardSingle(batch[0], modCfg, 0, null);
   const reusedOut = model.forwardSingle(batch[0], modCfg, 3, baseOut);
