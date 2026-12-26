@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createRng } from '../src/prng.mjs';
-import { quantizeDequantize, meanBits } from '../src/quant.mjs';
+import { quantizeDequantize, meanBits, fwhtBlocks } from '../src/quant.mjs';
 import { SparseMoEModel, klDivergence, softmax } from '../src/moe_model.mjs';
 import {
   uniformAllocator,
@@ -76,13 +76,31 @@ test('all allocators respect the exact average bit budget and KVSteer <= Local-M
   }
 });
 
-test('runBenchmark is deterministic across repeated invocations', () => {
-  const r1 = runBenchmark({ layers: 4, experts: 4, seqLen: 16, batchSize: 2, seeds: [42], budgets: [4] });
-  const r2 = runBenchmark({ layers: 4, experts: 4, seqLen: 16, batchSize: 2, seeds: [42], budgets: [4] });
+test('runBenchmark is deterministic across repeated invocations and reports calib vs holdout KL', () => {
+  const r1 = runBenchmark({ layers: 4, experts: 4, seqLen: 16, batchSize: 2, holdoutSize: 4, seeds: [42], budgets: [4] });
+  const r2 = runBenchmark({ layers: 4, experts: 4, seqLen: 16, batchSize: 2, holdoutSize: 4, seeds: [42], budgets: [4] });
   assert.equal(r1.summary[4].kvsteer.meanKl, r2.summary[4].kvsteer.meanKl);
+  assert.equal(r1.summary[4].kvsteer.calibKl, r2.summary[4].kvsteer.calibKl);
   assert.equal(r1.summary[4].local_mse.meanKl, r2.summary[4].local_mse.meanKl);
+  assert.ok(r1.summary[4].kvsteer.calibKl !== r1.summary[4].kvsteer.meanKl, 'calib and holdout KL should be distinct');
   assert.deepEqual(
     r1.perSeedResults[0].budgets[4].kvsteer.config,
     r2.perSeedResults[0].budgets[4].kvsteer.config
   );
+});
+
+test('fwhtBlocks is orthonormal and preserves inner products', () => {
+  const rng = createRng(123);
+  const a = rng.randnArray(32, 1.0);
+  const b = rng.randnArray(32, 1.0);
+  const ha = fwhtBlocks(a, 16);
+  const hb = fwhtBlocks(b, 16);
+
+  let dotOrig = 0;
+  let dotRot = 0;
+  for (let i = 0; i < 32; i++) {
+    dotOrig += a[i] * b[i];
+    dotRot += ha[i] * hb[i];
+  }
+  assert.ok(Math.abs(dotOrig - dotRot) < 1e-4, `dot mismatch: ${dotOrig} vs ${dotRot}`);
 });
