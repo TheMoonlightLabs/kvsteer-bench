@@ -1,6 +1,6 @@
 /**
  * Uniform asymmetric group-wise quantization for KV cache tensors.
- * Supports bitwidths: 2, 3, 4, 6, 8, and 32 (exact FP32 bypass).
+ * Supports bitwidths: 2, 3, 4, 5, 6, 8, and 32 (exact FP32 bypass).
  */
 
 export const SUPPORTED_BITS = [2, 3, 4, 5, 6, 8, 32];
