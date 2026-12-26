@@ -58,6 +58,7 @@ export function runBenchmark(options = {}) {
   const numHeads = options.numHeads ?? 4;
   const batchSize = options.batchSize ?? 6;
   const holdoutSize = options.holdoutSize ?? 12;
+  const useHadamard = options.useHadamard ?? false;
   const seeds = options.seeds ?? [42, 137, 2026];
   const budgets = options.budgets ?? [3, 4, 5];
 
@@ -71,6 +72,7 @@ export function runBenchmark(options = {}) {
       numExperts,
       topK,
       seqLen,
+      useHadamard,
       seed,
     });
     const calibBatch = model.sampleBatch(batchSize, 1001);
@@ -200,10 +202,10 @@ export function runBenchmark(options = {}) {
   return {
     meta: {
       benchmark: 'kvsteer-bench',
-      version: '0.2.0',
+      version: '0.3.0',
       referencePaper: 'arXiv:2612.40477v1',
       nodeVersion: process.version,
-      config: { numLayers, numExperts, topK, seqLen, dModel, numHeads, batchSize, holdoutSize, seeds, budgets },
+      config: { numLayers, numExperts, topK, seqLen, dModel, numHeads, batchSize, holdoutSize, useHadamard, seeds, budgets },
     },
     nonMonotonicity: {
       totalSignFlips,
