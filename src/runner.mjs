@@ -12,13 +12,6 @@ import {
 } from './allocators.mjs';
 import { meanBits } from './quant.mjs';
 
-/**
- * Probe configuration-dependence / non-monotonicity:
- * For each layer l, test upgrading l from 2->4 bits under two different
- * background configurations (A: all others 4-bit; B: alternating 2/6-bit).
- * Count how many layers exhibit sign-flipped KL impact (helps in one config,
- * hurts in another) due to downstream MoE router interactions.
- */
 export function probeNonMonotonicity(model, batch, refOutputs) {
   const L = model.numLayers;
   const baseA = new Array(L).fill(4);
@@ -40,7 +33,7 @@ export function probeNonMonotonicity(model, batch, refOutputs) {
 
     const klA_lo = model.evaluateBatch(batch, cfgA_lo, refOutputs).meanKl;
     const klA_hi = model.evaluateBatch(batch, cfgA_hi, refOutputs).meanKl;
-    const deltaA = klA_hi - klA_lo; // negative = improvement
+    const deltaA = klA_hi - klA_lo;
 
     const klB_lo = model.evaluateBatch(batch, cfgB_lo, refOutputs).meanKl;
     const klB_hi = model.evaluateBatch(batch, cfgB_hi, refOutputs).meanKl;
@@ -91,19 +84,15 @@ export function runBenchmark(options = {}) {
     const budgetResults = {};
 
     for (const budget of budgets) {
-      // 1. Uniform
       const uCfg = uniformAllocator(numLayers, budget);
       const uEval = model.evaluateBatch(batch, uCfg, refOutputs);
 
-      // 2. Local MSE Greedy
       const lCfg = localMseAllocator(model, batch, budget);
       const lEval = model.evaluateBatch(batch, lCfg, refOutputs);
 
-      // 3. Attention-Entropy Weighted Greedy
       const eCfg = attentionEntropyAllocator(model, batch, budget, refOutputs);
       const eEval = model.evaluateBatch(batch, eCfg, refOutputs);
 
-      // 4. KVSteer (with shared-prefix reuse + certified elimination)
       const t0 = performance.now();
       const kRes = kvsteerAllocator(model, batch, budget, refOutputs, {
         usePrefixReuse: true,
@@ -111,7 +100,6 @@ export function runBenchmark(options = {}) {
       });
       const kvsteerMs = performance.now() - t0;
 
-      // 5. KVSteer naive ablation (no prefix reuse, no elimination) for speedup measurement
       const t1 = performance.now();
       const kNaive = kvsteerAllocator(model, batch, budget, refOutputs, {
         usePrefixReuse: false,
@@ -166,7 +154,6 @@ export function runBenchmark(options = {}) {
     perSeedResults.push({ seed, nonMono, budgets: budgetResults });
   }
 
-  // Aggregate across seeds
   const summary = {};
   const methods = ['uniform', 'local_mse', 'attn_entropy', 'kvsteer'];
   for (const budget of budgets) {
