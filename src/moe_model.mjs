@@ -1,16 +1,10 @@
 /**
  * Deterministic Sparse MoE Transformer decode simulator in Float32Array.
- * Models:
- *  - L transformer layers, each with:
- *      - Multi-head attention attending to a cached prefix of length seqLen
- *      - Per-layer KV cache quantization (2, 3, 4, 5, 6, 8, or 32 bits)
- *      - Top-K Sparse MoE FFN with router gate logits & distinct expert projections
- *  - Shared-prefix execution: resume forward pass from `startLayer` using cached
- *    intermediate hidden states from a previous configuration.
+ * Supports optional QuaRot Hadamard (FWHT) Q/K rotation preconditioning.
  */
 
 import { createRng } from './prng.mjs';
-import { quantizeDequantize } from './quant.mjs';
+import { quantizeDequantize, fwhtBlocks } from './quant.mjs';
 
 function rmsNorm(x) {
   const n = x.length;
@@ -91,6 +85,7 @@ export class SparseMoEModel {
     this.vocabSize = cfg.vocabSize ?? 64;
     this.seqLen = cfg.seqLen ?? 48;
     this.groupSize = cfg.groupSize ?? 16;
+    this.useHadamard = cfg.useHadamard ?? false;
     this.seed = cfg.seed ?? 42;
 
     const rng = createRng(this.seed);
@@ -147,7 +142,8 @@ export class SparseMoEModel {
     if (layer.quantCache.has(bits)) {
       return layer.quantCache.get(bits);
     }
-    const qK = quantizeDequantize(layer.kCache, bits, this.groupSize);
+    const kSrc = this.useHadamard ? fwhtBlocks(layer.kCache, this.dHead) : layer.kCache;
+    const qK = quantizeDequantize(kSrc, bits, this.groupSize);
     const qV = quantizeDequantize(layer.vCache, bits, this.groupSize);
     const entry = {
       kDeq: qK.dequant,
@@ -203,7 +199,8 @@ export class SparseMoEModel {
       localMses[l] = mse;
 
       const hNorm = rmsNorm(h);
-      const q = matVec(layer.wQ, hNorm, this.dModel, this.dModel);
+      const qRaw = matVec(layer.wQ, hNorm, this.dModel, this.dModel);
+      const q = this.useHadamard ? fwhtBlocks(qRaw, this.dHead) : qRaw;
       const attnOut = new Float32Array(this.dModel);
       let entropySum = 0;
 

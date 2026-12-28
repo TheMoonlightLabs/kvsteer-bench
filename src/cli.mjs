@@ -19,6 +19,8 @@ function parseArgs(argv) {
     else if (a === '--d-model') opts.dModel = Number(argv[++i]);
     else if (a === '--heads') opts.numHeads = Number(argv[++i]);
     else if (a === '--batch') opts.batchSize = Number(argv[++i]);
+    else if (a === '--holdout') opts.holdoutSize = Number(argv[++i]);
+    else if (a === '--hadamard') opts.useHadamard = true;
     else if (a === '--seeds') {
       const val = argv[++i];
       if (val.includes(',')) {
@@ -37,6 +39,9 @@ function parseArgs(argv) {
   --experts N      Number of MoE experts per layer (default: 8)
   --top-k N        Active experts per token (default: 2)
   --seq N          Cached prefix length (default: 48)
+  --batch N        Calibration batch size (default: 6)
+  --holdout N      Disjoint holdout batch size (default: 12)
+  --hadamard       Enable QuaRot Hadamard (FWHT) Q/K rotation
   --seeds N|a,b,c  Number of seeds or comma-separated list (default: 42,137,2026)
   --budgets a,b,c  Average bit budgets (default: 3,4,5)
   --out PATH       Write full JSON results
@@ -52,7 +57,7 @@ const report = runBenchmark(opts);
 
 console.log('\n=== kvsteer-bench (arXiv:2612.40477v1) ===');
 console.log(
-  `Config: ${report.meta.config.numLayers}L, ${report.meta.config.numExperts}E (Top-${report.meta.config.topK}), seq=${report.meta.config.seqLen}, seeds=[${report.meta.config.seeds.join(',')}]`
+  `Config: ${report.meta.config.numLayers}L, ${report.meta.config.numExperts}E (Top-${report.meta.config.topK}), seq=${report.meta.config.seqLen}, hadamard=${report.meta.config.useHadamard}, seeds=[${report.meta.config.seeds.join(',')}]`
 );
 console.log(
   `Non-monotonicity probe: ${report.nonMonotonicity.totalSignFlips}/${report.nonMonotonicity.totalLayersTested} layer upgrades (${(report.nonMonotonicity.signFlipRate * 100).toFixed(1)}%) flipped KL sign across background configs.\n`
